@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Classement Social - Qui est le plus fort ?</title>
+    <style>
+        /* ===== RESET & DESIGN SYSTÈME ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        .card {
+            background: #151515;
+            border-radius: 36px;
+            padding: 28px 20px;
+            max-width: 420px;
+            width: 100%;
+            border: 1px solid #2a2a2a;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+            transition: all 0.2s;
+        }
+        .label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+        .score {
+            font-size: 86px;
+            font-weight: 900;
+            text-align: center;
+            background: linear-gradient(145deg, #f7b731, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+            letter-spacing: -2px;
+            transition: transform 0.15s ease;
+        }
+        .score.spinning {
+            transform: scale(0.88);
+        }
+        .rank {
+            color: #aaa;
+            text-align: center;
+            font-size: 18px;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+        .rank span {
+            color: #ffd700;
+        }
+        .msg {
+            color: #d0d0d0;
+            text-align: center;
+            font-size: 15px;
+            margin: 18px 0 22px;
+            padding: 14px 12px;
+            background: #1a1a1a;
+            border-radius: 16px;
+            border-left: 4px solid #ffd700;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.4;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .btn {
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 17px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            width: 100%;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn:focus-visible {
+            outline: 3px solid #ffd700;
+            outline-offset: 2px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #f7b731);
+            color: #0b0b0b;
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            transform: scale(0.98);
+            cursor: not-allowed;
+        }
+        .btn-dark {
+            background: #222;
+            color: #ffd700;
+            border: 1px solid #333;
+        }
+        .btn-dark:hover {
+            background: #2a2a2a;
+        }
+
+        /* ===== ESPACE PUBLICITAIRE ===== */
+        .ad-container {
+            background: #111;
+            border-radius: 14px;
+            padding: 10px;
+            margin: 20px 0 12px;
+            border: 1px dashed #333;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* ===== BAS DE PAGE (compteur + partage) ===== */
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #222;
+            color: #555;
+            font-size: 12px;
+        }
+        .counter {
+            font-weight: 600;
+            color: #666;
+        }
+        .share-tip {
+            color: #666;
+            font-size: 11px;
+            cursor: default;
+        }
+        .share-tip strong {
+            color: #ffd700;
+        }
+
+        /* ===== ACCESSIBILITÉ ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+
+<main class="card" role="main" aria-labelledby="game-title">
+    <h1 id="game-title" class="sr-only">Jeu du classement social</h1>
+
+    <div class="label">📊 TON SCORE SOCIAL</div>
+    <div class="score" id="scoreDisplay" role="status" aria-live="polite" aria-atomic="true">---</div>
+
+    <div class="rank" id="rankDisplay">
+        Top <span id="rankPercent">12</span>% mondial
+    </div>
+
+    <div class="msg" id="statusMsg" role="status" aria-live="polite">
+        Clique sur <strong>Rejouer</strong> pour améliorer ton score
+    </div>
+
+    <div class="btn-group">
+        <button class="btn btn-primary" id="refreshBtn" aria-label="Relancer le score aléatoire">
+            🎲 Rejouer
+        </button>
+        <button class="btn btn-dark" id="shareBtn" aria-label="Défier vos amis sur WhatsApp">
+            📤 Défier 3 amis
+        </button>
+    </div>
+
+    <!-- ===== ESPACE PUBLICITAIRE (Adsterra / PropellerAds) ===== -->
+    <div class="ad-container" id="adContainer" aria-label="Espace publicitaire">
+        <!-- Remplace ce texte par le script de la régie (ex: Adsterra) -->
+        <span>🔌 Espace publicitaire – colle ton script Adsterra ici</span>
+    </div>
+
+    <div class="footer">
+        <span class="counter" id="visitorCounter">⚡ Chargement...</span>
+        <span class="share-tip">💬 <strong>Partage</strong> pour défier tes potes</span>
+    </div>
+</main>
+
+<script>
+    // ============================================================
+    // 1. ÉTAT DU JEU (tout est dans localStorage)
+    // ============================================================
+    const State = {
+        score: null,
+        spinning: false,
+
+        init() {
+            const saved = localStorage.getItem('indice_score');
+            if (saved) {
+                this.score = parseInt(saved, 10);
+            } else {
+                this.score = Math.floor(Math.random() * 800) + 150;
+                localStorage.setItem('indice_score', String(this.score));
+            }
+            return this.score;
+        },
+
+        save(score) {
+            this.score = score;
+            localStorage.setItem('indice_score', String(score));
+        },
+
+        // Variation aléatoire entre -35 et +35 (effet casino)
+        getVariation() {
+            return Math.floor(Math.random() * 70) - 35;
+        }
+    };
+
+    // ============================================================
+    // 2. INTERFACE UTILISATEUR
+    // ============================================================
+    const UI = {
+        scoreEl: document.getElementById('scoreDisplay'),
+        rankEl: document.getElementById('rankPercent'),
+        msgEl: document.getElementById('statusMsg'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        shareBtn: document.getElementById('shareBtn'),
+        counterEl: document.getElementById('visitorCounter'),
+
+        render(score) {
+            this.scoreEl.textContent = score;
+
+            // Classement fictif (entre 3% et 35%)
+            const pct = Math.floor(Math.random() * 32) + 3;
+            this.rankEl.textContent = pct;
+
+            // Message dynamique
+            let msg = '';
+            if (score > 800) msg = '🔥 Légende ! Tu es dans l\'élite mondiale.';
+            else if (score > 650) msg = '🚀 Influenceur, tu montes en puissance.';
+            else if (score > 450) msg = '💪 Solide. Un peu de partage et tu passes top 10.';
+            else if (score > 300) msg = '🌱 En construction. Défie tes potes pour grimper.';
+            else msg = '🪨 Les bas-fonds… mais un clic peut tout changer.';
+            this.msgEl.innerHTML = msg;
+        },
+
+        setSpinning(state) {
+            this.scoreEl.classList.toggle('spinning', state);
+            this.refreshBtn.disabled = state;
+            this.refreshBtn.textContent = state ? '🌀 Calcul...' : '🎲 Rejouer';
+        },
+
+        updateCounter(value) {
+            if (value !== null && value !== undefined) {
+                this.counterEl.textContent = `👀 ${value.toLocaleString()} joueurs`;
+            } else {
+                // Fallback local si le compteur externe échoue
+                let local = parseInt(localStorage.getItem('indice_fake_counter') || '9876', 10);
+                local += Math.floor(Math.random() * 25) + 5;
+                localStorage.setItem('indice_fake_counter', String(local));
+                this.counterEl.textContent = `👀 ${local.toLocaleString()}+ joueurs`;
+            }
+        }
+    };
+
+    // ============================================================
+    // 3. RÉSEAU (compteur avec fallback)
+    // ============================================================
+    const Network = {
+        async fetchCounter(retries = 2) {
+            try {
+                const res = await fetch('https://api.countapi.xyz/hit/indice_benin/visites');
+                if (!res.ok) throw new Error('API down');
+                const data = await res.json();
+                return data.value;
+            } catch (_) {
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, 500 * (3 - retries)));
+                    return this.fetchCounter(retries - 1);
+                }
+                return null;
+            }
+        }
+    };
+
+    // ============================================================
+    // 4. CLIPBOARD (moderne + fallback)
+    // ============================================================
+    const Clipboard = {
+        async copy(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (_) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    return ok;
+                } catch (__) {
+                    return false;
+                }
+            }
+        }
+    };
+
+    // ============================================================
+    // 5. LOGIQUE PRINCIPALE
+    // ============================================================
+    const Game = {
+        init() {
+            const score = State.init();
+            UI.render(score);
+            this.refreshCounter();
+
+            // Événements
+            UI.refreshBtn.addEventListener('click', () => this.handleRefresh());
+            UI.shareBtn.addEventListener('click', () => this.handleShare());
+
+            // Rafraîchir le compteur toutes les 45s
+            setInterval(() => this.refreshCounter(), 45000);
+        },
+
+        handleRefresh() {
+            if (State.spinning) return;
+            State.spinning = true;
+            UI.setSpinning(true);
+
+            setTimeout(() => {
+                const current = State.score;
+                const variation = State.getVariation();
+                let newScore = Math.min(999, Math.max(100, current + variation));
+                State.save(newScore);
+                UI.render(newScore);
+
+                State.spinning = false;
+                UI.setSpinning(false);
+            }, 280);
+        },
+
+        async handleShare() {
+            const score = State.score;
+            const url = window.location.href.split('?')[0];
+            // Message incitatif (vanité pure)
+            const text = `🔥 J'ai un score de ${score} sur le jeu de classement ! Défie-moi et prouve que tu es mieux : ${url}`;
+
+            // Partage natif (mobile)
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: 'Jeu de classement', text, url });
+                    return;
+                } catch (_) { /* annulé */ }
+            }
+
+            // Copie automatique
+            const copied = await Clipboard.copy(text);
+            if (copied) {
+                alert('✅ Lien copié ! Colle-le dans tes groupes WhatsApp ou Telegram.');
+            } else {
+                alert('❌ Copie manuelle :\n' + text);
+            }
+
+            // Ouverture WhatsApp
+            if (confirm('📲 Ouvrir WhatsApp pour coller le message ?')) {
+                window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+            }
+        },
+
+        async refreshCounter() {
+            const val = await Network.fetchCounter(2);
+            UI.updateCounter(val);
+        }
+    };
+
+    // ============================================================
+    // 6. DÉMARRAGE
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => Game.init());
+</script>
+</body>
+</html>
